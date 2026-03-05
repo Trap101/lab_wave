@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+.vercel/
+.archive/
+
+# Test/sample data — not needed in repo
+input/
+output/
+sound/
+test_plot.png
+data

@@ -1,0 +1,15 @@
+input/
+output/
+sound/
+.archive/
+__pycache__/
+*.png
+*.wav
+*.CSV
+*.csv
+test.py
+test_plot.png
+plot_signal.py
+resample.py
+agents.md
+.DS_Store

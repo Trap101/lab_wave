@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sound Lab — Signal Processing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #f6f1e7;
+      --cream-dark: #ece5d5;
+      --parchment: #faf7f0;
+      --ink: #2c2416;
+      --ink-soft: #4a3f30;
+      --ink-faint: #8a7e6c;
+      --ink-ghost: #b8ad9a;
+      --ink-whisper: #d4cdbf;
+      --rust: #a0522d;
+      --rust-light: #c47a4a;
+      --forest: #2d5a3d;
+      --forest-light: #3e7a52;
+      --amber: #c68b2c;
+      --amber-glow: rgba(198, 139, 44, 0.12);
+      --danger-ink: #8b3a3a;
+      --paper-shadow: rgba(44, 36, 22, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+      font-optical-sizing: auto;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.7;
+      min-height: 100vh;
+      font-size: 16px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 56px 28px 100px;
+    }
+
+    @media (max-width: 600px) {
+      .page { padding: 32px 18px 60px; }
+    }
+
+    /* ---- Header ---- */
+    .masthead {
+      margin-bottom: 48px;
+      padding-bottom: 32px;
+      border-bottom: 2px solid var(--ink);
+      position: relative;
+    }
+
+    .masthead::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--ink-whisper);
+    }
+
+    .masthead h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-optical-sizing: auto;
+      font-weight: 800;
+      font-size: 2.6rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .masthead h1 .thin {
+      font-weight: 300;
+      font-style: italic;
+    }
+
+    .masthead-sub {
+      font-size: 1.02rem;
+      color: var(--ink-soft);
+      max-width: 520px;
+    }
+
+    .masthead-sub em {
+      color: var(--rust);
+      font-style: italic;
+    }
+
+    .wave-deco {
+      margin-top: 18px;
+      height: 28px;
+      overflow: hidden;
+    }
+
+    .wave-deco svg {
+      width: 100%;
+      height: 28px;
+    }
+
+    /* ---- Sections ---- */
+    .section { margin-bottom: 36px; }
+
+    .section-head {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--ink);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-head .num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--parchment);
+      background: var(--ink);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ---- File upload ---- */
+    .file-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .file-row { grid-template-columns: 1fr; }
+    }
+
+    .file-zone {
+      position: relative;
+      background: var(--parchment);
+      border: 2px dashed var(--ink-whisper);
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s, transform 0.15s;
+    }
+
+    .file-zone:hover {
+      border-color: var(--rust-light);
+      background: #fefcf6;
+      transform: translateY(-1px);
+    }
+
+    .file-zone.dragover {
+      border-color: var(--forest);
+      background: rgba(45, 90, 61, 0.04);
+    }
+
+    .file-zone.has-file {
+      border-color: var(--forest);
+      border-style: solid;
+      background: rgba(45, 90, 61, 0.03);
+    }
+
+    .file-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .fz-icon {
+      color: var(--ink-ghost);
+      margin-bottom: 6px;
+      transition: color 0.2s;
+    }
+
+    .file-zone:hover .fz-icon { color: var(--rust); }
+    .file-zone.has-file .fz-icon { color: var(--forest); }
+
+    .fz-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+      margin-bottom: 2px;
+    }
+
+    .fz-note {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink-ghost);
+    }
+
+    .fz-fname {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--forest);
+      margin-top: 8px;
+      word-break: break-all;
+    }
+
+    /* ---- Notebook parameters ---- */
+    .notebook {
+      background: var(--parchment);
+      border: 1px solid var(--ink-whisper);
+      border-left: 4px solid var(--rust);
+      padding: 22px 24px;
+      position: relative;
+    }
+
+    .notebook::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        rgba(160, 82, 45, 0.06) 31px,
+        rgba(160, 82, 45, 0.06) 32px
+      );
+      background-position: 0 18px;
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 24px;
+      position: relative;
+    }
+
+    @media (max-width: 560px) {
+      .param-grid { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--ink-faint);
+      text-transform: lowercase;
+    }
+
+    .field-label .unit {
+      color: var(--ink-ghost);
+      margin-left: 3px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--ink);
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--ink-whisper);
+      padding: 6px 2px;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      outline: none;
+      border-bottom-color: var(--rust);
+    }
+
+    input[type="number"]::placeholder,
+    input[type="text"]::placeholder {
+      color: var(--ink-ghost);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+
+    /* ---- Checkboxes ---- */
+    .options-row {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      position: relative;
+    }
+
+    .cb-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      user-select: none;
+    }
+
+    .cb-label input { display: none; }
+
+    .cb-box {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--ink-faint);
+      border-radius: 2px;
+      position: relative;
+      flex-shrink: 0;
+      transition: border-color 0.15s;
+    }
+
+    .cb-label:hover .cb-box { border-color: var(--rust); }
+
+    .cb-box::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      width: 6px;
+      height: 10px;
+      border: solid var(--forest);
+      border-width: 0 2.5px 2.5px 0;
+      transform: rotate(45deg) scale(0);
+      transition: transform 0.15s ease;
+    }
+
+    .cb-label input:checked + .cb-box { border-color: var(--forest); }
+    .cb-label input:checked + .cb-box::after { transform: rotate(45deg) scale(1); }
+
+    /* ---- Submit ---- */
+    .action-row {
+      margin-top: 32px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .btn-go {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--parchment);
+      background: var(--ink);
+      border: 2px solid var(--ink);
+      padding: 12px 36px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .btn-go:hover:not(:disabled) {
+      background: var(--rust);
+      border-color: var(--rust);
+    }
+
+    .btn-go:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn-go:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-go.processing { padding-left: 48px; }
+
+    .btn-go .spin {
+      display: none;
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-top-color: var(--parchment);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .btn-go.processing .spin { display: block; }
+
+    @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+
+    .status-msg {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      font-style: italic;
+      color: var(--ink-ghost);
+    }
+
+    /* ---- Progress bar ---- */
+    .progress-area {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .progress-area.visible { display: block; }
+
+    .progress-stage {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--ink-faint);
+      margin-bottom: 8px;
+      min-height: 1.2em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--cream-dark);
+      border: 1px solid var(--ink-whisper);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--rust);
+      transition: width 0.3s ease;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 3px,
+        rgba(255,255,255,0.12) 3px,
+        rgba(255,255,255,0.12) 6px
+      );
+    }
+
+    .progress-pct {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-ghost);
+      margin-top: 5px;
+      text-align: right;
+    }
+
+    /* ---- Warning ---- */
+    .warning {
+      display: none;
+      background: var(--amber-glow);
+      border-left: 4px solid var(--amber);
+      padding: 14px 18px;
+      margin-top: 20px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+
+    .warning.visible { display: block; }
+
+    .warning strong {
+      color: var(--danger-ink);
+      font-weight: 600;
+    }
+
+    /* ---- Results ---- */
+    .results {
+      display: none;
+      margin-top: 40px;
+      padding-top: 32px;
+      border-top: 2px solid var(--ink);
+      position: relative;
+    }
+
+    .results::after {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--ink-whisper);
+    }
+
+    .results.visible { display: block; }
+
+    .results-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+      color: var(--ink);
+    }
+
+    /* Metadata */
+    .meta-card {
+      background: var(--parchment);
+      border: 1px solid var(--ink-whisper);
+      padding: 18px 22px;
+      margin-bottom: 28px;
+    }
+
+    .meta-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-ghost);
+      margin-bottom: 12px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .meta-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.66rem;
+      color: var(--ink-ghost);
+      text-transform: lowercase;
+      margin-bottom: 1px;
+    }
+
+    .meta-val {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Artifacts */
+    .artifact-section-head {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-faint);
+      margin: 22px 0 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed var(--ink-whisper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Download buttons */
+    .btn-dl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: var(--ink-faint);
+      background: transparent;
+      border: 1px solid var(--ink-whisper);
+      padding: 3px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .btn-dl:hover {
+      color: var(--rust);
+      border-color: var(--rust-light);
+      background: rgba(160, 82, 45, 0.04);
+    }
+
+    .btn-dl svg { flex-shrink: 0; }
+
+    .dl-all-row {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--ink-whisper);
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-dl-all {
+      font-family: 'Fraunces', Georgia, serif;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      background: var(--parchment);
+      border: 2px solid var(--ink-whisper);
+      padding: 10px 28px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-dl-all:hover {
+      color: var(--rust);
+      border-color: var(--rust);
+      background: #fefcf6;
+    }
+
+    .btn-dl-all svg { flex-shrink: 0; }
+
+    .artifact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .artifact-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 0.85rem;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+
+    .artifact-link:hover {
+      background: rgba(160, 82, 45, 0.04);
+      border-color: var(--ink-whisper);
+      color: var(--rust);
+    }
+
+    .artifact-link svg {
+      color: var(--ink-ghost);
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .artifact-link:hover svg { color: var(--rust); }
+
+    .artifact-link .fname {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .artifact-link .tag {
+      margin-left: auto;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-ghost);
+      border: 1px solid var(--ink-whisper);
+      padding: 1px 7px;
+    }
+
+    /* ---- Audio player ---- */
+    .audio-player {
+      background: var(--parchment);
+      border: 1px solid var(--ink-whisper);
+      padding: 14px 18px;
+      margin-top: 6px;
+      margin-bottom: 4px;
+    }
+
+    .audio-player-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .audio-player-label svg {
+      color: var(--rust);
+      flex-shrink: 0;
+    }
+
+    .audio-player audio {
+      width: 100%;
+      height: 36px;
+      outline: none;
+    }
+
+    /* Plots */
+    .plot-gallery {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .plot-wrap {
+      border: 1px solid var(--ink-whisper);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .plot-wrap img {
+      width: 100%;
+      display: block;
+    }
+
+    .plot-cap {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+      padding: 7px 12px;
+      border-top: 1px solid var(--ink-whisper);
+      background: var(--parchment);
+    }
+
+    /* ---- Footer ---- */
+    .foot-note {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--ink-whisper);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-ghost);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* ---- Animations ---- */
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal { animation: rise 0.5s ease both; }
+    .d1 { animation-delay: 0.04s; }
+    .d2 { animation-delay: 0.1s; }
+    .d3 { animation-delay: 0.16s; }
+    .d4 { animation-delay: 0.22s; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <header class="masthead reveal">
+      <h1>Sound <span class="thin">Lab</span></h1>
+      <p class="masthead-sub">
+        Drop a WAV file on the bench. We'll inject noise at the frequencies you choose,
+        run <em>FFT analysis</em> on every channel, and hand back the plots, data,
+        and a reconstructed recording. Nothing fancy &mdash; just the math, done right.
+      </p>
+      <div class="wave-deco">
+        <svg viewBox="0 0 740 28" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M0 14 Q10 14 20 10 T50 6 T80 14 T110 20 T140 14 T170 8 T200 14 T230 18 T260 14 T290 6 T320 14 T350 22 T380 14 T410 4 T440 14 T470 20 T500 14 T530 8 T560 14 T590 18 T620 14 T650 10 T680 14 T710 12 T740 14" stroke="var(--ink-whisper)" stroke-width="1.5"/>
+          <path d="M0 14 Q15 14 30 8 T70 18 T110 7 T150 20 T190 14 T230 6 T270 14 T310 21 T350 9 T390 14 T430 19 T470 8 T510 14 T550 20 T590 10 T630 14 T670 18 T710 11 T740 14" stroke="var(--rust)" stroke-width="1" opacity="0.35"/>
+        </svg>
+      </div>
+    </header>
+
+    <form id="process-form" autocomplete="off">
+
+      <div class="section reveal d1">
+        <div class="section-head">
+          <span class="num">1</span>
+          Your recordings
+        </div>
+        <div class="file-row">
+          <div class="file-zone" id="drop-main">
+            <input type="file" name="wav_file" accept=".wav" required />
+            <div class="fz-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <div class="fz-title">Main WAV file</div>
+            <div class="fz-note">.wav &mdash; required</div>
+            <div class="fz-fname" id="main-name"></div>
+          </div>
+          <div class="file-zone" id="drop-ref">
+            <input type="file" name="reference_wav" accept=".wav" />
+            <div class="fz-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <div class="fz-title">Reference WAV</div>
+            <div class="fz-note">.wav &mdash; optional, for duration</div>
+            <div class="fz-fname" id="ref-name"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section reveal d2">
+        <div class="section-head">
+          <span class="num">2</span>
+          Dial in the numbers
+        </div>
+        <div class="notebook">
+          <div class="param-grid">
+            <div class="field">
+              <label class="field-label">noise level <span class="unit">(%)</span></label>
+              <input type="number" step="0.1" name="noise_level" value="5" />
+            </div>
+            <div class="field">
+              <label class="field-label">noise frequency <span class="unit">(Hz, optional)</span></label>
+              <input type="number" step="0.1" name="noise_frequency_hz" placeholder="leave blank for broadband" />
+            </div>
+            <div class="field">
+              <label class="field-label">threshold frequency <span class="unit">(Hz)</span></label>
+              <input type="number" step="0.1" name="threshold_frequency_hz" value="115000" />
+            </div>
+            <div class="field">
+              <label class="field-label">time column name</label>
+              <input type="text" name="csv_time_column" value="in s" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label class="field-label">voltage column name</label>
+              <input type="text" name="csv_voltage_column" value="C2 in V" />
+            </div>
+          </div>
+
+          <div class="options-row">
+            <label class="cb-label">
+              <input type="checkbox" name="reconstruct" checked />
+              <span class="cb-box"></span>
+              Reconstruct WAV
+            </label>
+            <label class="cb-label">
+              <input type="checkbox" name="allow_resample" />
+              <span class="cb-box"></span>
+              Allow resampling
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section reveal d3">
+        <div class="section-head">
+          <span class="num">3</span>
+          Run it
+        </div>
+        <div class="action-row">
+          <button type="submit" class="btn-go" id="btn-go">
+            <span class="spin"></span>
+            <span class="btn-text">Process</span>
+          </button>
+          <span class="status-msg" id="status-msg"></span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress-area" id="progress-area">
+          <div class="progress-stage" id="progress-stage"></div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-pct" id="progress-pct"></div>
+        </div>
+      </div>
+
+    </form>
+
+    <div class="warning" id="warning"></div>
+
+    <div class="results" id="results">
+      <div class="results-title">Here's what came back.</div>
+
+      <div class="meta-card">
+        <div class="meta-title">Signal metadata</div>
+        <div class="meta-grid" id="meta-grid"></div>
+      </div>
+
+      <div id="artifact-files"></div>
+      <div class="plot-gallery" id="plot-gallery"></div>
+    </div>
+
+    <div class="foot-note reveal d4">
+      Sound Lab &mdash; noise injection, FFT comparison &amp; waveform reconstruction.<br>
+      Built with patience, numpy, and too much coffee.
+    </div>
+
+  </div>
+
+  <script>
+    const form = document.getElementById('process-form');
+    const btn = document.getElementById('btn-go');
+    const statusMsg = document.getElementById('status-msg');
+    const warningEl = document.getElementById('warning');
+    const resultsEl = document.getElementById('results');
+    const metaGrid = document.getElementById('meta-grid');
+    const artifactFiles = document.getElementById('artifact-files');
+    const plotGallery = document.getElementById('plot-gallery');
+    const progressArea = document.getElementById('progress-area');
+    const progressStage = document.getElementById('progress-stage');
+    const progressFill = document.getElementById('progress-fill');
+    const progressPct = document.getElementById('progress-pct');
+
+    /* ---- File zones ---- */
+    document.querySelectorAll('.file-zone').forEach(zone => {
+      const inp = zone.querySelector('input[type="file"]');
+      const nameEl = zone.querySelector('.fz-fname');
+
+      inp.addEventListener('change', () => {
+        if (inp.files.length) {
+          zone.classList.add('has-file');
+          nameEl.textContent = inp.files[0].name;
+        } else {
+          zone.classList.remove('has-file');
+          nameEl.textContent = '';
+        }
+      });
+
+      ['dragenter','dragover'].forEach(e => {
+        zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('dragover'); });
+      });
+      ['dragleave','drop'].forEach(e => {
+        zone.addEventListener(e, () => zone.classList.remove('dragover'));
+      });
+    });
+
+    /* ---- Helpers ---- */
+    function setLoading(on) {
+      btn.disabled = on;
+      btn.classList.toggle('processing', on);
+    }
+
+    function fmtKey(k) { return k.replace(/_/g, ' '); }
+
+    function fmtVal(v) {
+      if (typeof v === 'boolean') return v ? 'yes' : 'no';
+      if (typeof v === 'number') return v.toLocaleString();
+      return v;
+    }
+
+    function kindIcon(kind) {
+      if (kind === 'csv') return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+      if (kind === 'wav') return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      if (kind === 'plot') return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+      return '';
+    }
+
+    /* ---- Progress polling ---- */
+    function updateProgress(stage, current, total) {
+      const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+      progressStage.textContent = stage;
+      progressFill.style.width = pct + '%';
+      progressPct.textContent = pct + '% \u2014 step ' + current + ' of ' + total;
+    }
+
+    function resetProgress() {
+      progressArea.classList.remove('visible');
+      progressFill.style.width = '0%';
+      progressStage.textContent = '';
+      progressPct.textContent = '';
+    }
+
+    async function pollProgress(jobId) {
+      progressArea.classList.add('visible');
+
+      while (true) {
+        await new Promise(r => setTimeout(r, 300));
+        let data;
+        try {
+          const res = await fetch('/api/progress/' + jobId);
+          data = await res.json();
+        } catch {
+          continue;
+        }
+
+        if (data.status === 'processing') {
+          updateProgress(data.stage || '', data.current || 0, data.total || 1);
+          statusMsg.textContent = data.stage || 'Working\u2026';
+        } else {
+          // Done, warning, or error — fill to 100% briefly
+          progressFill.style.width = '100%';
+          progressPct.textContent = '100%';
+          return data;
+        }
+      }
+    }
+
+    /* ---- Audio player helper ---- */
+    function makeAudioPlayer(item) {
+      const wrap = document.createElement('div');
+      wrap.className = 'audio-player';
+      wrap.innerHTML = `
+        <div class="audio-player-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          ${item.name}
+        </div>
+        <audio controls preload="metadata" src="${item.download_url}?inline=1"></audio>
+      `;
+      return wrap;
+    }
+
+    /* ---- Download helpers ---- */
+    const dlIconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+    function makeSectionDlBtn(jobId, fileNames) {
+      const btn = document.createElement('a');
+      btn.className = 'btn-dl';
+      btn.href = '/api/download-zip/' + jobId + '?files=' + fileNames.join(',');
+      btn.innerHTML = dlIconSvg + ' download .zip';
+      return btn;
+    }
+
+    function makeDownloadAllBtn(jobId) {
+      const wrap = document.createElement('div');
+      wrap.className = 'dl-all-row';
+      const btn = document.createElement('a');
+      btn.className = 'btn-dl-all';
+      btn.href = '/api/download-zip/' + jobId;
+      btn.innerHTML = dlIconSvg + ' Download all files';
+      wrap.appendChild(btn);
+      return wrap;
+    }
+
+    /* ---- Indeterminate progress animation (for sync mode) ---- */
+    let indeterminateTimer = null;
+    function startIndeterminate() {
+      progressArea.classList.add('visible');
+      progressStage.textContent = 'Processing\u2026';
+      progressPct.textContent = '';
+      let pos = 0;
+      indeterminateTimer = setInterval(() => {
+        pos = (pos + 1.2) % 100;
+        progressFill.style.width = Math.min(pos + 15, 95) + '%';
+        progressFill.style.transition = 'width 0.6s ease';
+      }, 400);
+    }
+
+    function stopIndeterminate() {
+      if (indeterminateTimer) { clearInterval(indeterminateTimer); indeterminateTimer = null; }
+      progressFill.style.transition = 'width 0.3s ease';
+      progressFill.style.width = '100%';
+      progressPct.textContent = '100%';
+    }
+
+    /* ---- Render results (shared by both modes) ---- */
+    function renderResults(payload, isSyncMode) {
+      /* Metadata */
+      if (payload.metadata) {
+        for (const [k, v] of Object.entries(payload.metadata)) {
+          const el = document.createElement('div');
+          el.innerHTML = `<div class="meta-label">${fmtKey(k)}</div><div class="meta-val">${fmtVal(v)}</div>`;
+          metaGrid.appendChild(el);
+        }
+      }
+
+      /* Group artifacts */
+      const groups = {};
+      (payload.artifacts || []).forEach(a => {
+        (groups[a.kind] = groups[a.kind] || []).push(a);
+      });
+
+      const labels = { csv: 'Data files', wav: 'Audio files', plot: 'Plots' };
+      const plots = [];
+      const jid = payload.job_id;
+
+      for (const kind of ['wav', 'csv', 'plot']) {
+        const items = groups[kind];
+        if (!items) continue;
+
+        const h = document.createElement('div');
+        h.className = 'artifact-section-head';
+        const title = document.createElement('span');
+        title.textContent = labels[kind] || kind;
+        h.appendChild(title);
+        if (!isSyncMode) {
+          h.appendChild(makeSectionDlBtn(jid, items.map(i => i.name)));
+        }
+        artifactFiles.appendChild(h);
+
+        const list = document.createElement('div');
+        list.className = 'artifact-list';
+
+        items.forEach(item => {
+          if (kind === 'plot') plots.push(item);
+
+          // Use data_url (base64) if available (sync/serverless), else server URL
+          const fileUrl = item.data_url || item.download_url;
+          const dlUrl = item.download_url;
+
+          const a = document.createElement('a');
+          a.className = 'artifact-link';
+          a.href = dlUrl;
+          a.target = '_blank';
+          if (item.data_url) {
+            // For sync mode, make the link trigger a blob download
+            a.href = item.data_url;
+            a.download = item.name;
+          }
+          a.innerHTML = `${kindIcon(kind)}<span class="fname">${item.name}</span><span class="tag">${kind}</span>`;
+          list.appendChild(a);
+
+          if (kind === 'wav') {
+            const audioSrc = item.data_url || (item.download_url + '?inline=1');
+            const wrap = document.createElement('div');
+            wrap.className = 'audio-player';
+            wrap.innerHTML = `
+              <div class="audio-player-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                ${item.name}
+              </div>
+              <audio controls preload="metadata" src="${audioSrc}"></audio>
+            `;
+            list.appendChild(wrap);
+          }
+        });
+
+        artifactFiles.appendChild(list);
+      }
+
+      // "Download all" — only in async mode (server has files)
+      if (!isSyncMode) {
+        artifactFiles.appendChild(makeDownloadAllBtn(jid));
+      } else {
+        // In sync mode, create a client-side zip download
+        const allWithData = (payload.artifacts || []).filter(a => a.data_url);
+        if (allWithData.length > 0) {
+          const wrap = document.createElement('div');
+          wrap.className = 'dl-all-row';
+          const dlBtn = document.createElement('button');
+          dlBtn.className = 'btn-dl-all';
+          dlBtn.innerHTML = dlIconSvg + ' Download all files';
+          dlBtn.onclick = () => downloadAllAsZipClient(allWithData);
+          wrap.appendChild(dlBtn);
+          artifactFiles.appendChild(wrap);
+        }
+      }
+
+      /* Plot images */
+      plots.forEach(item => {
+        const imgSrc = item.data_url || (item.download_url + '?inline=1');
+        const wrap = document.createElement('div');
+        wrap.className = 'plot-wrap';
+        wrap.innerHTML = `<img src="${imgSrc}" alt="${item.name}" /><div class="plot-cap">${item.name}</div>`;
+        plotGallery.appendChild(wrap);
+      });
+
+      resultsEl.classList.add('visible');
+      statusMsg.textContent = `Done \u2014 ${(payload.artifacts || []).length} files ready.`;
+    }
+
+    /* ---- Client-side zip for sync mode ---- */
+    async function downloadAllAsZipClient(artifacts) {
+      // Minimal zip builder (store method, no compression — keeps it simple)
+      const files = [];
+      for (const art of artifacts) {
+        const resp = await fetch(art.data_url);
+        const blob = await resp.blob();
+        files.push({ name: art.name, blob });
+      }
+      // Use a single anchor with concatenated blobs trick — or just download individually
+      for (const f of files) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(f.blob);
+        a.download = f.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+
+    /* ---- Submit: tries async first, falls back to sync ---- */
+    let forceSyncMode = false;
+
+    async function submitForm() {
+      warningEl.classList.remove('visible');
+      warningEl.textContent = '';
+      resultsEl.classList.remove('visible');
+      metaGrid.innerHTML = '';
+      artifactFiles.innerHTML = '';
+      plotGallery.innerHTML = '';
+      resetProgress();
+
+      setLoading(true);
+      statusMsg.textContent = 'Uploading\u2026';
+
+      const fd = new FormData(form);
+      fd.set('reconstruct', form.reconstruct.checked ? 'true' : 'false');
+      fd.set('allow_resample', form.allow_resample.checked ? 'true' : 'false');
+
+      if (forceSyncMode) {
+        fd.set('sync', 'true');
+      }
+
+      let res, payload;
+      try {
+        res = await (forceSyncMode ? submitSync(fd) : submitAsync(fd));
+      } catch (err) {
+        warningEl.innerHTML = '<strong>Hmm.</strong> Couldn\u2019t reach the server \u2014 is it running?';
+        warningEl.classList.add('visible');
+        setLoading(false);
+        statusMsg.textContent = '';
+        resetProgress();
+        return;
+      }
+
+      if (res === null) return; // handled internally (retry with sync)
+      payload = res.payload;
+      const isSyncMode = res.sync;
+
+      setLoading(false);
+
+      if (payload.error) {
+        warningEl.innerHTML = `<strong>Error:</strong> ${payload.error}`;
+        warningEl.classList.add('visible');
+        statusMsg.textContent = '';
+        resetProgress();
+        return;
+      }
+
+      if (payload.warning_requires_resample_confirmation) {
+        warningEl.innerHTML = `<strong>Heads up \u2014</strong> ${payload.warning_message}`;
+        warningEl.classList.add('visible');
+        resetProgress();
+        const proceed = window.confirm(`${payload.warning_message}\n\nProceed with resampling?`);
+        if (proceed) {
+          form.allow_resample.checked = true;
+          await submitForm();
+        }
+        statusMsg.textContent = '';
+        return;
+      }
+
+      await new Promise(r => setTimeout(r, 400));
+      resetProgress();
+      renderResults(payload, isSyncMode);
+    }
+
+    /* Async mode: POST then poll progress */
+    async function submitAsync(fd) {
+      const startRes = await fetch('/api/process', { method: 'POST', body: fd });
+      const startPayload = await startRes.json();
+
+      if (!startRes.ok) {
+        return { payload: startPayload, sync: false };
+      }
+
+      const jobId = startPayload.job_id;
+      statusMsg.textContent = 'Processing\u2026';
+
+      // First progress poll — if it 404s, fall back to sync
+      await new Promise(r => setTimeout(r, 300));
+      try {
+        const probeRes = await fetch('/api/progress/' + jobId);
+        const probeData = await probeRes.json();
+        if (probeData.error === 'Job not found') {
+          // Serverless environment — switch to sync mode permanently
+          forceSyncMode = true;
+          resetProgress();
+          statusMsg.textContent = 'Retrying in sync mode\u2026';
+          // Re-submit with sync
+          fd.set('sync', 'true');
+          return await submitSync(fd);
+        }
+      } catch {
+        forceSyncMode = true;
+        fd.set('sync', 'true');
+        return await submitSync(fd);
+      }
+
+      const finalState = await pollProgress(jobId);
+
+      if (finalState.status === 'error') {
+        return { payload: { error: finalState.error || 'Processing failed.' }, sync: false };
+      }
+      if (finalState.status === 'warning') {
+        return { payload: { warning_requires_resample_confirmation: true, warning_message: finalState.warning_message }, sync: false };
+      }
+
+      return { payload: finalState.result, sync: false };
+    }
+
+    /* Sync mode: single blocking POST, indeterminate progress bar */
+    async function submitSync(fd) {
+      fd.set('sync', 'true');
+      startIndeterminate();
+      statusMsg.textContent = 'Processing\u2026';
+
+      const res = await fetch('/api/process', { method: 'POST', body: fd });
+      const payload = await res.json();
+
+      stopIndeterminate();
+      return { payload, sync: true };
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await submitForm();
+    });
+  </script>
+</body>
+</html>
